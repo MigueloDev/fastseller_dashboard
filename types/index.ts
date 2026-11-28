@@ -392,7 +392,8 @@ export interface SaleLayaway {
   serial: string | null
 }
 
-export type LayawayRowStatus = 'PAGADA' | 'PARCIAL' | 'SIN_PAGO' | 'PENDIENTE'
+/** SIN_PAGO ya no se deriva: queda para cronogramas viejos. VENCIDA = venció y no tiene abonos. */
+export type LayawayRowStatus = 'PAGADA' | 'PARCIAL' | 'SIN_PAGO' | 'PENDIENTE' | 'VENCIDA'
 
 /** Cronograma recalculado con los pagos reales (backend: src/sales/layaway.js). */
 export interface LayawaySchedule {
@@ -402,6 +403,8 @@ export interface LayawaySchedule {
     expectedUsd: number
     paidUsd: number
     status: LayawayRowStatus
+    /** La fecha límite de esta cuota ya pasó y no está saldada. */
+    overdue: boolean
     payments: Payment[]
   }>
   totalUsd: number
