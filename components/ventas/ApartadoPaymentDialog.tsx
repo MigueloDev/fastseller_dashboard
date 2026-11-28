@@ -62,8 +62,18 @@ export function ApartadoPaymentDialog({ open, sale, rates, rateHistory, onOpenCh
   const rawRate = pickedRate?.rate ?? rates?.bcv?.rate ?? null
   const rate = rawRate != null ? round2(rawRate) : null
   const rateFetchedAt = pickedRate?.fetchedAt ?? rates?.bcv?.fetchedAt
-  const next = sale.schedule?.next ?? null
+  // Misma cascada que el cronograma: el abono cae en la cuota impaga más antigua.
+  const quoted = useMemo(() => {
+    if (!sale.layaway) return null
+    return layawaySchedule({
+      totalUsd: sale.totalUsd,
+      layaway: sale.layaway,
+      payments: sale.payments,
+    })
+  }, [sale])
+  const next = quoted?.next ?? null
   const nextAmountUsd = next?.amountUsd
+  const nextIsOverdue = next != null && quoted?.rows[next.index]?.overdue === true
   // Cuotas en USD; en Bs se paga a la tasa BCV del día (cláusula SEGUNDA).
   const usdMode = meta.currency === 'USD' || inputMode === 'usd'
 
@@ -92,7 +102,7 @@ export function ApartadoPaymentDialog({ open, sale, rates, rateHistory, onOpenCh
     return { amountNative: n, amountUsd: round2(n / rate) }
   }, [amountInput, meta.currency, inputMode, rate])
 
-  // Vista previa: el cronograma recalculado como si el pago entrara hoy.
+  // Vista previa: el abono cae en la cuota impaga más antigua, sin importar la fecha.
   const preview = useMemo(() => {
     if (!sale.layaway || computed.amountUsd == null) return null
     return layawaySchedule({
@@ -156,7 +166,7 @@ export function ApartadoPaymentDialog({ open, sale, rates, rateHistory, onOpenCh
           <DialogTitle>Pago de apartado</DialogTitle>
           <DialogDescription>
             {next
-              ? `${next.label}: ${formatUsd(next.amountUsd)} · vence ${formatDate(next.dueAt)}`
+              ? `${next.label}: ${formatUsd(next.amountUsd)} · ${nextIsOverdue ? 'vencida' : 'vence'} ${formatDate(next.dueAt)}`
               : 'Sin cuotas pendientes'}
             {' · '}Resta {formatUsd(sale.balanceUsd)}
           </DialogDescription>
@@ -257,6 +267,11 @@ export function ApartadoPaymentDialog({ open, sale, rates, rateHistory, onOpenCh
 
           {preview && (
             <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-600">
+              {nextIsOverdue && next && (
+                <p className="mb-1 font-medium text-amber-800">
+                  Este pago se aplica primero a {next.label} (vencida el {formatDate(next.dueAt)}).
+                </p>
+              )}
               {preview.remainingUsd <= 0.1 ? (
                 <p className="font-medium text-green-700">Con este pago el apartado queda saldado.</p>
               ) : (
@@ -267,7 +282,10 @@ export function ApartadoPaymentDialog({ open, sale, rates, rateHistory, onOpenCh
                   <ul className="space-y-0.5 tabular-nums">
                     {previewNext.map((r) => (
                       <li key={r.label} className="flex justify-between gap-2">
-                        <span>{r.label} · {formatDate(r.dueAt)}</span>
+                        <span>
+                          {r.label} · {formatDate(r.dueAt)}
+                          {r.overdue ? ' · vencida' : ''}
+                        </span>
                         <span>{formatUsd(round2(r.expectedUsd - r.paidUsd))}</span>
                       </li>
                     ))}

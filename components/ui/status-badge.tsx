@@ -19,6 +19,8 @@ const STATUS_MAP: Record<string, { tone: StatusTone; label: string }> = {
   POR_ENTREGAR: { tone: "pending", label: "Por entregar" },
   AJUSTE: { tone: "pending", label: "Ajuste" },
   PARCIAL: { tone: "pending", label: "Parcial" },
+  // Cuota de apartado atrasada (ámbar). VENCIDO sigue en rojo: es el contrato entero.
+  VENCIDA: { tone: "pending", label: "Vencida" },
   PAGADA: { tone: "success", label: "Pagada" },
   ENTREGADA: { tone: "success", label: "Entregada" },
   ACTIVA: { tone: "success", label: "Activa" },

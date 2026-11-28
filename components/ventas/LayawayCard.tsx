@@ -87,7 +87,12 @@ export function LayawayCard({ sale }: { sale: Sale }) {
                   {r.paidUsd > 0 ? formatUsd(r.paidUsd) : '—'}
                 </td>
                 <td className="py-1.5">
-                  {r.status !== 'PENDIENTE' && <StatusBadge status={r.status} />}
+                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                    {r.status !== 'PENDIENTE' && <StatusBadge status={r.status} />}
+                    {r.status === 'PARCIAL' && r.overdue && (
+                      <span className="text-xs text-amber-800">Atrasada</span>
+                    )}
+                  </span>
                 </td>
               </tr>
             ))}
