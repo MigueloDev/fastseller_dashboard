@@ -82,6 +82,41 @@ describe('layawaySchedule', () => {
     expect(s.rows.every((r) => r.status === 'PAGADA' && r.overdue === false)).toBe(true)
   })
 
+  it('$25.05 sobre una cuota de $25 se queda en esa cuota', () => {
+    const s = layawaySchedule({
+      totalUsd: 100,
+      layaway: { ...layaway, downPaymentUsd: 25 },
+      payments: [{ amountUsd: 25.05, paidAt: layaway.startAt }],
+      now: new Date('2026-11-01T16:00:00.000Z'),
+    })
+    expect(s.rows.map((r) => r.expectedUsd)).toEqual([25, 25, 25, 25])
+    expect(s.rows[0]).toMatchObject({ paidUsd: 25.05, status: 'PAGADA' })
+    expect(s.rows[1].paidUsd).toBe(0)
+    expect(s.paidUsd).toBe(25.05)
+    expect(s.remainingUsd).toBe(74.95)
+  })
+
+  it('un pago de $0.05 se imputa', () => {
+    const s = schedule([{ amountUsd: 0.05, paidAt: layaway.startAt }], '2026-11-01T16:00:00.000Z')
+    expect(s.rows[0]).toMatchObject({ paidUsd: 0.05, status: 'PARCIAL' })
+    expect(s.rows[1].paidUsd).toBe(0)
+    expect(s.paidUsd).toBe(0.05)
+    expect(s.remainingUsd).toBe(99.95)
+  })
+
+  it('el excedente de la última cuota se queda en ella', () => {
+    const s = layawaySchedule({
+      totalUsd: 100,
+      layaway: { ...layaway, downPaymentUsd: 25 },
+      payments: [{ amountUsd: 100.05, paidAt: layaway.startAt }],
+      now: new Date('2026-11-01T16:00:00.000Z'),
+    })
+    expect(s.rows.map((r) => r.paidUsd)).toEqual([25, 25, 25, 25.05])
+    expect(s.rows[3]).toMatchObject({ expectedUsd: 25, paidUsd: 25.05, status: 'PAGADA' })
+    expect(s.paidUsd).toBe(100.05)
+    expect(s.remainingUsd).toBe(0)
+  })
+
   it('la última cuota absorbe los centavos y la suma sigue siendo el total', () => {
     const s = schedule([], '2026-11-02T16:00:00.000Z', 100)
     const odd = layawaySchedule({
