@@ -375,6 +375,38 @@ export interface SaleDeliveryInput {
   lng?: number | null
 }
 
+export interface SaleTag {
+  id: string
+  name: string
+  color: string | null
+}
+
+export interface Tag extends SaleTag {
+  active: boolean
+}
+
+/** Cuota de apartado por vencer o vencida (GET /sales/layaway-due). */
+export interface LayawayDueItem {
+  saleId: string
+  saleCode: string | null
+  customer: { id: string; name: string; phone: string | null }
+  seller: { id: string; name: string } | null
+  rowIndex: number
+  label: string
+  dueAt: string
+  expectedUsd: number
+  paidUsd: number
+  balanceUsd: number
+  status: 'PAGADA' | 'PARCIAL' | 'VENCIDA' | 'PENDIENTE'
+  overdue: boolean
+  daysUntilDue: number
+}
+
+export interface LayawayDueResponse {
+  withinDays: number
+  items: LayawayDueItem[]
+}
+
 /** Términos del contrato de venta por apartado (condición de pago "Apartado"). */
 export interface SaleLayaway {
   id: string
@@ -453,6 +485,8 @@ export interface Sale {
   paymentMismatch: boolean
   /** null = venta normal (contado/crédito según pagos) */
   layaway: SaleLayaway | null
+  /** Puede faltar si el backend todavía no las manda. */
+  tags?: SaleTag[]
   schedule: LayawaySchedule | null
   /** null si falta snapshot de costo en algún ítem */
   costUsd?: number | null

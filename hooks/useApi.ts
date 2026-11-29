@@ -132,6 +132,7 @@ export function useApi() {
       delivery?: string
       deliveryType?: string
       customerId?: string
+      tagId?: string
       from?: string
       to?: string
       limit?: number
@@ -160,6 +161,28 @@ export function useApi() {
 
     getSaleContractPdf: (saleId: string) =>
       withToken(token => api.getSaleContractPdf(token, saleId)),
+
+    getSaleReceiptPdf: (saleId: string) =>
+      withToken(token => api.getSaleReceiptPdf(token, saleId)),
+
+    getSaleReceiptLink: (saleId: string) =>
+      withToken(token => api.getSaleReceiptLink(token, saleId)),
+
+    getLayawayDue: (withinDays: number) =>
+      withToken(token => api.getLayawayDue(token, withinDays)),
+
+    setSaleTags: (saleId: string, tagIds: string[]) =>
+      withToken(token => api.setSaleTags(token, saleId, tagIds)),
+
+    getTags: () => withToken(token => api.getTags(token)),
+
+    createTag: (data: { name: string; color?: string }) =>
+      withToken(token => api.createTag(token, data)),
+
+    updateTag: (
+      id: string,
+      data: Partial<{ name: string; color: string | null; active: boolean }>,
+    ) => withToken(token => api.updateTag(token, id, data)),
 
     createContractLink: (saleId: string) =>
       withToken(token => api.createContractLink(token, saleId)),
