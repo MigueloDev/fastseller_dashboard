@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CalendarClock, Download, Link2 } from 'lucide-react'
+import { CalendarClock, Download, Link2, Receipt } from 'lucide-react'
 import type { Sale } from '@/types'
 import { useApi } from '@/hooks/useApi'
 import { notify } from '@/lib/toast'
@@ -13,30 +13,32 @@ import { StatusBadge } from '@/components/ui/status-badge'
 
 const contractNo = (n: number) => String(n).padStart(5, '0')
 
-/** Cronograma del apartado (recalculado por el backend) + contrato PDF y enlace público. */
+/** Cronograma del apartado (recalculado por el backend) + contrato/recibo PDF y enlaces públicos. */
 export function LayawayCard({ sale }: { sale: Sale }) {
   const api = useApi()
-  const [busy, setBusy] = useState<'pdf' | 'link' | null>(null)
+  const [busy, setBusy] = useState<'contract' | 'receipt' | 'contractLink' | 'receiptLink' | null>(null)
   const { layaway, schedule } = sale
   if (!layaway || !schedule) return null
 
-  async function download() {
-    setBusy('pdf')
+  async function download(kind: 'contract' | 'receipt') {
+    setBusy(kind)
     try {
-      const blob = await api.getSaleContractPdf(sale.id)
-      downloadBlob(`contrato-apartado-${contractNo(layaway!.number)}.pdf`, blob)
+      const blob =
+        kind === 'contract' ? await api.getSaleContractPdf(sale.id) : await api.getLayawayReceiptPdf(sale.id)
+      const prefix = kind === 'contract' ? 'contrato' : 'recibo'
+      downloadBlob(`${prefix}-apartado-${contractNo(layaway!.number)}.pdf`, blob)
     } catch (err) {
-      notify.error(err instanceof Error ? err.message : 'Error descargando el contrato')
+      notify.error(err instanceof Error ? err.message : 'Error descargando el PDF')
     } finally {
       setBusy(null)
     }
   }
 
-  async function copyLink() {
-    setBusy('link')
+  async function copyLink(kind: 'contract' | 'receipt') {
+    setBusy(kind === 'contract' ? 'contractLink' : 'receiptLink')
     try {
-      const { url, expiresAt } = await api.createContractLink(sale.id)
-      await navigator.clipboard.writeText(url)
+      const { url, receiptUrl, expiresAt } = await api.createContractLink(sale.id)
+      await navigator.clipboard.writeText(kind === 'contract' ? url : receiptUrl)
       notify.success(`Enlace copiado · vence ${formatDate(expiresAt)}`)
     } catch (err) {
       notify.error(err instanceof Error ? err.message : 'Error generando el enlace')
@@ -53,14 +55,22 @@ export function LayawayCard({ sale }: { sale: Sale }) {
           {schedule.overdue && <StatusBadge status="VENCIDO" />}
         </h2>
         {sale.status !== 'ANULADA' && (
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void download()}>
-              <Download className="mr-1 size-4" />
-              {busy === 'pdf' ? 'Generando…' : 'Contrato PDF'}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void download('receipt')}>
+              <Receipt className="mr-1 size-4" />
+              {busy === 'receipt' ? 'Generando…' : 'Recibo PDF'}
             </Button>
-            <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void copyLink()}>
+            <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void copyLink('receipt')}>
               <Link2 className="mr-1 size-4" />
-              {busy === 'link' ? 'Generando…' : 'Copiar enlace'}
+              {busy === 'receiptLink' ? 'Generando…' : 'Enlace recibo'}
+            </Button>
+            <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void download('contract')}>
+              <Download className="mr-1 size-4" />
+              {busy === 'contract' ? 'Generando…' : 'Contrato PDF'}
+            </Button>
+            <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void copyLink('contract')}>
+              <Link2 className="mr-1 size-4" />
+              {busy === 'contractLink' ? 'Generando…' : 'Enlace contrato'}
             </Button>
           </div>
         )}

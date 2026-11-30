@@ -321,8 +321,11 @@ export const api = {
   getSaleContractPdf: (token: string, saleId: string) =>
     requestBlob(`/sales/${saleId}/contract.pdf`, token),
 
+  getLayawayReceiptPdf: (token: string, saleId: string) =>
+    requestBlob(`/sales/${saleId}/layaway-receipt.pdf`, token),
+
   createContractLink: (token: string, saleId: string) =>
-    request<{ url: string; expiresAt: string }>(`/sales/${saleId}/contract-link`, token, {
+    request<{ url: string; receiptUrl: string; expiresAt: string }>(`/sales/${saleId}/contract-link`, token, {
       method: 'POST',
     }),
 

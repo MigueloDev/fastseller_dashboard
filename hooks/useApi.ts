@@ -161,6 +161,9 @@ export function useApi() {
     getSaleContractPdf: (saleId: string) =>
       withToken(token => api.getSaleContractPdf(token, saleId)),
 
+    getLayawayReceiptPdf: (saleId: string) =>
+      withToken(token => api.getLayawayReceiptPdf(token, saleId)),
+
     createContractLink: (saleId: string) =>
       withToken(token => api.createContractLink(token, saleId)),
 
