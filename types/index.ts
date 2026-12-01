@@ -700,6 +700,14 @@ export interface PaymentsReport {
     amountUsd: number
   }>
   payments: PaymentsReportRow[]
+  purchases: Array<{
+    id: string
+    purchasedAt: string
+    binanceRate: number
+    bsSpent: number
+    usdtReceived: number
+    allocations: Array<{ saleId: string; bsSpent: number; usdtReceived: number }>
+  }>
 }
 
 export interface FxReportSale {
