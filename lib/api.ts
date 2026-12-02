@@ -24,6 +24,8 @@ import type {
   ProductStockDetail,
   ProductWritePayload,
   ReceivablesResponse,
+  LayawayDueResponse,
+  Tag,
   Sale,
   SalesPage,
   SalesReport,
@@ -258,6 +260,7 @@ export const api = {
       delivery?: string
       deliveryType?: string
       customerId?: string
+      tagId?: string
       from?: string
       to?: string
       limit?: number
@@ -269,6 +272,7 @@ export const api = {
     if (params.delivery) qs.set('delivery', params.delivery)
     if (params.deliveryType) qs.set('deliveryType', params.deliveryType)
     if (params.customerId) qs.set('customerId', params.customerId)
+    if (params.tagId) qs.set('tagId', params.tagId)
     if (params.from) qs.set('from', params.from)
     if (params.to) qs.set('to', params.to)
     if (params.limit != null) qs.set('limit', String(params.limit))
@@ -320,6 +324,39 @@ export const api = {
 
   getSaleContractPdf: (token: string, saleId: string) =>
     requestBlob(`/sales/${saleId}/contract.pdf`, token),
+
+  getSaleReceiptPdf: (token: string, saleId: string) =>
+    requestBlob(`/sales/${saleId}/receipt.pdf`, token),
+
+  getSaleReceiptLink: (token: string, saleId: string) =>
+    request<{ url: string }>(`/sales/${saleId}/receipt-link`, token),
+
+  getLayawayDue: (token: string, withinDays: number) =>
+    request<LayawayDueResponse>(`/sales/layaway-due?withinDays=${withinDays}`, token),
+
+  setSaleTags: (token: string, saleId: string, tagIds: string[]) =>
+    request<Sale>(`/sales/${saleId}/tags`, token, {
+      method: 'PUT',
+      body: JSON.stringify({ tagIds }),
+    }),
+
+  getTags: (token: string) => request<Tag[]>('/tags', token),
+
+  createTag: (token: string, data: { name: string; color?: string }) =>
+    request<Tag>('/tags', token, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateTag: (
+    token: string,
+    id: string,
+    data: Partial<{ name: string; color: string | null; active: boolean }>,
+  ) =>
+    request<Tag>(`/tags/${id}`, token, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
 
   createContractLink: (token: string, saleId: string) =>
     request<{ url: string; expiresAt: string }>(`/sales/${saleId}/contract-link`, token, {

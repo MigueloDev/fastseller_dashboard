@@ -16,6 +16,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { PaymentDialog } from '@/components/ventas/PaymentDialog'
 import { ApartadoPaymentDialog } from '@/components/ventas/ApartadoPaymentDialog'
 import { LayawayCard } from '@/components/ventas/LayawayCard'
+import { ReceiptActions } from '@/components/ventas/ReceiptActions'
+import { SaleTagPicker } from '@/components/ventas/SaleTagPicker'
 import { PaymentTimeline } from '@/components/ventas/PaymentTimeline'
 import { DeliveryBadge } from '@/components/ventas/DeliveryBadge'
 import { SaleDeliveryCard } from '@/components/ventas/SaleDeliveryCard'
@@ -66,6 +68,7 @@ export default function VentaDetailPage() {
   const [voiding, setVoiding] = useState(false)
   const [delivering, setDelivering] = useState(false)
   const [confirm, setConfirm] = useState<ConfirmAction | null>(null)
+  const [tagSaving, setTagSaving] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -127,6 +130,18 @@ export default function VentaDetailPage() {
       notify.error(err instanceof Error ? err.message : 'No se pudo revertir')
     } finally {
       setDelivering(false)
+    }
+  }
+
+  async function saveTags(tagIds: string[]) {
+    if (!sale) return
+    setTagSaving(true)
+    try {
+      setSale(await api.setSaleTags(sale.id, tagIds))
+    } catch (err) {
+      notify.error(err instanceof Error ? err.message : 'No se pudieron guardar las etiquetas')
+    } finally {
+      setTagSaving(false)
     }
   }
 
@@ -246,6 +261,18 @@ export default function VentaDetailPage() {
             )}
           </p>
         </div>
+
+        {sale.status !== 'ANULADA' && <ReceiptActions saleId={sale.id} />}
+
+        <section className="space-y-2 rounded-lg border border-gray-200 bg-white p-4">
+          <h2 className="text-lg font-medium text-gray-900">Etiquetas</h2>
+          <SaleTagPicker
+            value={(sale.tags ?? []).map((tag) => tag.id)}
+            selectedTags={sale.tags}
+            disabled={tagSaving}
+            onChange={(ids) => void saveTags(ids)}
+          />
+        </section>
 
         {sale.paymentMismatch && (
           <div className="flex gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">

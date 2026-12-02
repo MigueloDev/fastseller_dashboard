@@ -10,6 +10,7 @@ import type {
   PaymentState,
   ReceivablesResponse,
   Sale,
+  Tag,
 } from '@/types'
 import { useApi } from '@/hooks/useApi'
 import { useMe } from '@/hooks/useMe'
@@ -30,6 +31,9 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { ReceivablesCard } from '@/components/ventas/ReceivablesCard'
+import { LayawayDueCard } from '@/components/ventas/LayawayDueCard'
+import { TagChip } from '@/components/ventas/TagChip'
+import { TagCatalogDialog } from '@/components/ventas/TagCatalogDialog'
 import { DeliveryBadge } from '@/components/ventas/DeliveryBadge'
 import { CustomerFormDialog } from '@/components/clientes/CustomerFormDialog'
 import { formatUsd } from '@/lib/ventas/money'
@@ -77,6 +81,7 @@ function VentasPageInner() {
   const router = useRouter()
   const { me } = useMe()
   const seller = me?.role === 'VENDEDOR'
+  const admin = me?.role === 'ADMIN'
   const searchParams = useSearchParams()
   const [sales, setSales] = useState<Sale[]>([])
   const [total, setTotal] = useState(0)
@@ -88,6 +93,9 @@ function VentasPageInner() {
   const [deliveryTypes, setDeliveryTypes] = useState<string[]>([])
   const [fromYmd, setFromYmd] = useState('')
   const [toYmd, setToYmd] = useState('')
+  const [tagIds, setTagIds] = useState<string[]>([])
+  const [catalog, setCatalog] = useState<Tag[]>([])
+  const [tagsOpen, setTagsOpen] = useState(false)
   const [page, setPage] = useState(0)
   const [loading, setLoading] = useState(true)
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
@@ -101,6 +109,7 @@ function VentasPageInner() {
     paymentStates.length > 0 ||
     deliveries.length > 0 ||
     deliveryTypes.length > 0 ||
+    tagIds.length > 0 ||
     Boolean(fromYmd) ||
     Boolean(toYmd)
 
@@ -108,10 +117,23 @@ function VentasPageInner() {
     setPaymentStates([])
     setDeliveries([])
     setDeliveryTypes([])
+    setTagIds([])
     setFromYmd('')
     setToYmd('')
     setPage(0)
   }
+
+  const reloadTags = useCallback(async () => {
+    try {
+      setCatalog(await api.getTags())
+    } catch {
+      setCatalog([])
+    }
+  }, [api])
+
+  useEffect(() => {
+    void reloadTags()
+  }, [reloadTags])
 
   const load = useCallback(async () => {
     try {
@@ -120,6 +142,7 @@ function VentasPageInner() {
           status: paymentStates.length > 0 ? paymentStates.join(',') : undefined,
           delivery: deliveries.length > 0 ? deliveries.join(',') : undefined,
           deliveryType: deliveryTypes.length > 0 ? deliveryTypes.join(',') : undefined,
+          tagId: tagIds.length > 0 ? tagIds.join(',') : undefined,
           from: fromYmd ? new Date(`${fromYmd}T00:00:00`).toISOString() : undefined,
           to: toYmd ? new Date(`${toYmd}T23:59:59.999`).toISOString() : undefined,
           limit: PAGE_SIZE,
@@ -137,7 +160,7 @@ function VentasPageInner() {
     } finally {
       setLoading(false)
     }
-  }, [api, paymentStates, deliveries, deliveryTypes, fromYmd, toYmd, page, seller])
+  }, [api, paymentStates, deliveries, deliveryTypes, tagIds, fromYmd, toYmd, page, seller])
 
   useEffect(() => {
     setLoading(true)
@@ -242,9 +265,35 @@ function VentasPageInner() {
               }}
             />
           </div>
+          <div className="min-w-40 flex-1">
+            <label htmlFor="ventas-filter-tags" className="mb-1 block text-xs text-gray-500">
+              Etiquetas
+            </label>
+            <SelectCombobox
+              id="ventas-filter-tags"
+              multiple
+              items={catalog
+                .filter((tag) => tag.active || tagIds.includes(tag.id))
+                .map((tag) => ({
+                  value: tag.id,
+                  label: tag.active ? tag.name : `${tag.name} (inactiva)`,
+                }))}
+              value={tagIds}
+              onChange={(v) => {
+                setTagIds(v)
+                setPage(0)
+              }}
+              placeholder="Todas"
+            />
+          </div>
           {hasFilters && (
             <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
               Limpiar filtros
+            </Button>
+          )}
+          {admin && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setTagsOpen(true)}>
+              Gestionar etiquetas
             </Button>
           )}
         </div>
@@ -271,9 +320,12 @@ function VentasPageInner() {
         </select>
         */}
 
-        {!seller && (
-          <ReceivablesCard data={receivables} loading={loading && !receivables} />
-        )}
+        <div className={cn('grid gap-4', !seller && 'lg:grid-cols-2')}>
+          <LayawayDueCard />
+          {!seller && (
+            <ReceivablesCard data={receivables} loading={loading && !receivables} />
+          )}
+        </div>
 
         {loading ? (
           <TableSkeleton rows={6} />
@@ -308,7 +360,14 @@ function VentasPageInner() {
                       onClick={() => router.push(`/ventas/${sale.id}`)}
                     >
                       <TableCell className="font-medium text-gray-900">
-                        {sale.customer?.name ?? 'Cliente'}
+                        <div>{sale.customer?.name ?? 'Cliente'}</div>
+                        {(sale.tags?.length ?? 0) > 0 && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {sale.tags?.map((tag) => (
+                              <TagChip key={tag.id} tag={tag} />
+                            ))}
+                          </div>
+                        )}
                       </TableCell>
                       <TableCell className="text-gray-600">
                         {formatDateTime(sale.createdAt)}
@@ -419,6 +478,13 @@ function VentasPageInner() {
         customer={editingCustomer}
         onSaved={onCustomerSaved}
       />
+      {admin && (
+        <TagCatalogDialog
+          open={tagsOpen}
+          onOpenChange={setTagsOpen}
+          onChanged={() => void reloadTags()}
+        />
+      )}
     </div>
   )
 }

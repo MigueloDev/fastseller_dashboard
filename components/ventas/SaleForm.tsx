@@ -21,6 +21,7 @@ import { BcvRatePicker } from '@/components/ventas/BcvRatePicker'
 import { PriceModeSelector } from '@/components/ventas/PriceModeSelector'
 import { SaleLineItem, type LineDraft } from '@/components/ventas/SaleLineItem'
 import { CustomerPicker } from '@/components/ventas/CustomerPicker'
+import { SaleTagPicker } from '@/components/ventas/SaleTagPicker'
 import {
   ChargesFields,
   DeliveryFields,
@@ -121,6 +122,7 @@ export function SaleForm({ products, rates, rateHistory, initialSale }: Props) {
   const [layaway, setLayaway] = useState<LayawayDraft>(() => layawayDraftFromSale(initialSale))
   const [rateId, setRateId] = useState(rateHistory[0]?.id ?? '')
   const [saving, setSaving] = useState(false)
+  const [tagIds, setTagIds] = useState<string[]>([])
   const [errors, setErrors] = useState<{
     customer?: string
     lines?: string
@@ -254,6 +256,19 @@ export function SaleForm({ products, rates, rateHistory, initialSale }: Props) {
       const sale = initialSale
         ? await api.updateSale(initialSale.id, payload)
         : await api.createSale(payload)
+      if (!isEdit && tagIds.length > 0) {
+        try {
+          await api.setSaleTags(sale.id, tagIds)
+        } catch (err) {
+          notify.error(
+            err instanceof Error
+              ? `Venta creada. ${err.message}`
+              : 'Venta creada. No se pudieron asignar las etiquetas',
+          )
+          router.push(`/ventas/${sale.id}`)
+          return
+        }
+      }
       notify.success(isEdit ? 'Venta actualizada' : 'Venta creada')
       router.push(`/ventas/${sale.id}`)
     } catch (err) {
@@ -405,6 +420,13 @@ export function SaleForm({ products, rates, rateHistory, initialSale }: Props) {
         totalUsd={round2(totals.selected)}
         error={errors.layaway}
       />
+
+      {!isEdit && (
+        <section className="space-y-2 rounded-lg border border-gray-200 bg-white p-4">
+          <Label>Etiquetas</Label>
+          <SaleTagPicker value={tagIds} onChange={setTagIds} disabled={saving} />
+        </section>
+      )}
 
       <div>
         <Label>Nota (opcional)</Label>
