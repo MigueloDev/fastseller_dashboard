@@ -60,6 +60,7 @@ function emptyLine(productId = ''): LineDraft {
     variantId: '',
     quantity: '1',
     unitPriceUsd: '',
+    unitPriceBs: '',
     priceLocked: false,
   }
 }
@@ -73,6 +74,7 @@ function linesFromSale(sale: Sale): LineDraft[] {
     variantId: it.variantId ?? '',
     quantity: String(it.quantity),
     unitPriceUsd: String(it.unitPriceUsd),
+    unitPriceBs: it.unitPriceBs != null ? String(it.unitPriceBs) : '',
     priceLocked: true,
   }))
 }
@@ -136,6 +138,8 @@ export function SaleForm({ products, rates, rateHistory, initialSale }: Props) {
   const rawQuoteRate = pickedRate?.rate ?? rates?.bcv?.rate ?? null
   const quoteRate = rawQuoteRate != null ? round2(rawQuoteRate) : null
   const quoteFetchedAt = pickedRate?.fetchedAt ?? rates?.bcv?.fetchedAt
+  // El precio promo en Bs se convierte con la BCV live, no con la tasa del selector.
+  const liveRate = rates?.bcv?.rate != null ? round2(rates.bcv.rate) : null
 
   const productQtys = useMemo(
     () =>
@@ -149,12 +153,29 @@ export function SaleForm({ products, rates, rateHistory, initialSale }: Props) {
     let totalUsd = 0
     let totalBs = 0
     let selected = 0
+    let promoBs = 0
+    let catalogUsd = 0
+    let catalogBsUsd = 0
     for (const line of lines) {
       const product = activeProducts.find((p) => p.id === line.productId)
       if (!product) continue
       const qty = Number(line.quantity) || 0
       if (qty < 1) continue
       const tierQty = productQtys.get(line.productId) ?? qty
+      const promo = priceRef === 'REF_BS' ? Number(line.unitPriceBs) : NaN
+      if (Number.isFinite(promo) && promo > 0) {
+        const lineBs = round2(promo * qty)
+        promoBs += lineBs
+        // La tarjeta de divisas sigue el catálogo; la promo solo aplica en REF_BS.
+        const unitUsd = priceOf(product.prices, 'REF_USD', tierQty)
+        if (unitUsd != null) totalUsd += unitUsd * qty
+        if (liveRate && liveRate > 0) {
+          const lineUsd = round2(lineBs / liveRate)
+          selected += lineUsd
+          totalBs += lineUsd
+        }
+        continue
+      }
       const unitSelected = effectiveUnit(line, product, priceRef, tierQty)
       // Override solo aplica al priceRef actual; el otro modo usa el catálogo.
       const unitUsd =
@@ -166,17 +187,33 @@ export function SaleForm({ products, rates, rateHistory, initialSale }: Props) {
           ? unitSelected
           : priceOf(product.prices, 'REF_BS', tierQty)
       if (unitUsd != null) totalUsd += unitUsd * qty
-      if (unitBs != null) totalBs += unitBs * qty
-      if (unitSelected != null) selected += unitSelected * qty
+      if (unitBs != null) {
+        totalBs += unitBs * qty
+        catalogBsUsd += unitBs * qty
+      }
+      if (unitSelected != null) {
+        selected += unitSelected * qty
+        catalogUsd += unitSelected * qty
+      }
     }
     // Cargos cobrados al cliente suman al total (USD) igual que en el backend.
-    selected += billedTotal(charges)
-    const equivBs =
-      quoteRate && quoteRate > 0
-        ? round2(selected * quoteRate)
+    const billed = billedTotal(charges)
+    selected += billed
+    // Líneas promo: el cliente paga esos Bs. El resto se convierte con la tasa live.
+    const promoEquivBs =
+      promoBs > 0 && liveRate && liveRate > 0
+        ? round2(promoBs + catalogBsUsd * liveRate)
         : null
-    return { totalUsd, totalBs, selected, equivBs }
-  }, [lines, activeProducts, priceRef, quoteRate, productQtys, charges])
+    const equivBs =
+      promoBs > 0
+        ? promoEquivBs != null
+          ? round2(promoEquivBs + billed * (liveRate ?? 0))
+          : null
+        : quoteRate && quoteRate > 0
+          ? round2(selected * quoteRate)
+          : null
+    return { totalUsd, totalBs, selected, equivBs, promoEquivBs }
+  }, [lines, activeProducts, priceRef, quoteRate, liveRate, productQtys, charges])
 
   async function submit() {
     setErrors({})
@@ -188,7 +225,8 @@ export function SaleForm({ products, rates, rateHistory, initialSale }: Props) {
       productId: string
       variantId: string | null
       quantity: number
-      unitPriceUsd: number
+      unitPriceUsd?: number
+      unitPriceBs?: number
     }>
     try {
       items = []
@@ -203,6 +241,24 @@ export function SaleForm({ products, rates, rateHistory, initialSale }: Props) {
         if (variants.length > 0 && !line.variantId) {
           throw new Error(`Elige variante para ${product.name}`)
         }
+        const variantId = variants.length > 0 ? line.variantId : null
+        const promoBs = line.unitPriceBs.trim()
+        if (priceRef === 'REF_BS' && promoBs !== '') {
+          const bs = Number(promoBs)
+          if (!Number.isFinite(bs) || !(bs > 0)) {
+            throw new Error(`Precio Bs inválido para ${product.name}`)
+          }
+          if (!liveRate || !(liveRate > 0)) {
+            throw new Error('Sin tasa BCV para convertir el precio en Bs')
+          }
+          items.push({
+            productId: line.productId,
+            variantId,
+            quantity: qty,
+            unitPriceBs: round2(bs),
+          })
+          continue
+        }
         const tierQty = productQtys.get(line.productId) ?? qty
         const unit = effectiveUnit(line, product, priceRef, tierQty)
         if (unit == null) {
@@ -210,7 +266,7 @@ export function SaleForm({ products, rates, rateHistory, initialSale }: Props) {
         }
         items.push({
           productId: line.productId,
-          variantId: variants.length > 0 ? line.variantId : null,
+          variantId,
           quantity: qty,
           unitPriceUsd: Math.round(unit * 100) / 100,
         })
@@ -333,7 +389,7 @@ export function SaleForm({ products, rates, rateHistory, initialSale }: Props) {
         totalUsd={totals.totalUsd}
         totalBs={totals.totalBs}
         equivBsUsd={toBs(totals.totalUsd)}
-        equivBsRef={toBs(totals.totalBs)}
+        equivBsRef={totals.promoEquivBs ?? toBs(totals.totalBs)}
         rateLabel={rateLabel}
         onChange={(ref) => {
           setPriceRef(ref)
@@ -341,6 +397,7 @@ export function SaleForm({ products, rates, rateHistory, initialSale }: Props) {
             prev.map((l) => ({
               ...l,
               unitPriceUsd: '',
+              unitPriceBs: '',
               priceLocked: false,
             })),
           )
@@ -376,6 +433,7 @@ export function SaleForm({ products, rates, rateHistory, initialSale }: Props) {
             tierQty={
               productQtys.get(line.productId) ?? (Number(line.quantity) || 1)
             }
+            liveRate={liveRate}
             canRemove={lines.length > 1}
             onChange={(patch) => {
               setLines((prev) =>

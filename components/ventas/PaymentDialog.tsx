@@ -71,8 +71,9 @@ export function PaymentDialog({
   // El cierre de la venta es en USD (Σ amountUsd de cada pago).
   // El Bs pendiente del diálogo DEBE usar la tasa seleccionada, no sale.balanceBs
   // (ese va a tasa live y hace que un abono "por el total en Bs" quede corto/largo).
-  const balanceBsAtRate =
-    rate && rate > 0
+  const balanceBsAtRate = sale.debtInBs
+    ? sale.balanceBs
+    : rate && rate > 0
       ? round2(sale.balanceUsd * rate)
       : null
   const selectedBsRate =
@@ -164,15 +165,16 @@ export function PaymentDialog({
         rateId: rateId || null,
       })
       // Toast con la misma tasa del abono (no la live de updated.balanceBs).
-      const remBs =
-        rate && rate > 0
+      const remBs = updated.debtInBs
+        ? updated.balanceBs
+        : rate && rate > 0
           ? round2(updated.balanceUsd * rate)
           : updated.balanceBs
       const remRate = selectedBsRate ?? updated.bsRate
       notify.success(
         updated.status === 'PAGADA'
           ? 'Venta pagada'
-          : `Abonado. Faltan ${balanceLabel(updated.balanceUsd, remBs, remRate)}`,
+          : `Abonado. Faltan ${balanceLabel(updated.balanceUsd, remBs, remRate, updated.debtInBs)}`,
       )
       onSaved(updated)
       onOpenChange(false)
@@ -190,10 +192,12 @@ export function PaymentDialog({
           <DialogTitle>Registrar pago</DialogTitle>
           <DialogDescription>
             Saldo:{' '}
-            {balanceLabel(sale.balanceUsd, balanceBsAtRate, selectedBsRate)}
-            {meta.currency === 'BS' && selectedBsRate
-              ? ' · Bs según tasa elegida (cierre en USD)'
-              : ''}
+            {balanceLabel(sale.balanceUsd, balanceBsAtRate, selectedBsRate, sale.debtInBs)}
+            {sale.debtInBs
+              ? ' · bolívares fijos; el dólar es aproximado'
+              : meta.currency === 'BS' && selectedBsRate
+                ? ' · Bs según tasa elegida (cierre en USD)'
+                : ''}
           </DialogDescription>
         </DialogHeader>
 

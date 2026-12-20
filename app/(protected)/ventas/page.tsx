@@ -36,7 +36,7 @@ import { TagChip } from '@/components/ventas/TagChip'
 import { TagCatalogDialog } from '@/components/ventas/TagCatalogDialog'
 import { DeliveryBadge } from '@/components/ventas/DeliveryBadge'
 import { CustomerFormDialog } from '@/components/clientes/CustomerFormDialog'
-import { formatUsd } from '@/lib/ventas/money'
+import { formatBs, formatUsd } from '@/lib/ventas/money'
 import { DELIVERY_TYPE_LABEL } from '@/lib/ventas/delivery'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -412,7 +412,9 @@ function VentasPageInner() {
                       <TableCell className="text-right">
                         {sale.status === 'PENDIENTE' && (
                           <span className="tabular-nums text-xs font-medium text-amber-800">
-                            {formatUsd(sale.balanceUsd)}
+                            {sale.debtInBs && sale.balanceBs != null
+                              ? formatBs(sale.balanceBs)
+                              : formatUsd(sale.balanceUsd)}
                           </span>
                         )}
                       </TableCell>

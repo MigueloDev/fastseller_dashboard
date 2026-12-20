@@ -52,7 +52,13 @@ export function balanceLabel(
   balanceUsd: number,
   balanceBs: number | null,
   bsRate: BsRateQuote | null,
+  debtInBs = false,
 ): string {
+  if (debtInBs && balanceBs != null) {
+    const usd =
+      bsRate && bsRate.rate > 0 ? formatUsd(round2(balanceBs / bsRate.rate)) : formatUsd(balanceUsd)
+    return `${formatBs(balanceBs)} ≈ ${usd}`
+  }
   const usd = formatUsd(balanceUsd)
   if (balanceBs == null || !bsRate) return usd
   return `${usd} ≈ ${formatBs(balanceBs)} · tasa ${bsRate.rate.toFixed(2)}`

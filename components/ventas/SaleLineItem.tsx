@@ -5,7 +5,7 @@ import type { Product } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SelectCombobox } from '@/components/ui/select-combobox'
-import { formatUsd, priceOf } from '@/lib/ventas/money'
+import { formatBs, formatUsd, priceOf, round2 } from '@/lib/ventas/money'
 import type { PriceRef } from '@/types'
 
 export type LineDraft = {
@@ -17,6 +17,8 @@ export type LineDraft = {
   unitPriceUsd: string
   /** true si el usuario editó el precio a mano (no resetea al cambiar qty). */
   priceLocked: boolean
+  /** Precio promo unitario en Bs. Vacío = usar el precio USD. */
+  unitPriceBs: string
 }
 
 type Props = {
@@ -25,6 +27,8 @@ type Props = {
   priceRef: PriceRef
   /** Cantidad agregada del producto (todas las líneas) para elegir el nivel. */
   tierQty: number
+  /** BCV live redondeada; convierte el precio promo a USD en el preview. */
+  liveRate: number | null
   onChange: (patch: Partial<LineDraft>) => void
   onRemove: () => void
   canRemove: boolean
@@ -35,6 +39,7 @@ export function SaleLineItem({
   products,
   priceRef,
   tierQty,
+  liveRate,
   onChange,
   onRemove,
   canRemove,
@@ -50,6 +55,14 @@ export function SaleLineItem({
       : suggested
   const unitOk = unit != null && Number.isFinite(unit) && unit > 0
   const subtotal = unitOk && qty > 0 ? unit * qty : null
+  const bsRaw = priceRef === 'REF_BS' ? line.unitPriceBs.trim() : ''
+  const unitBs = bsRaw !== '' ? Number(bsRaw) : null
+  const bsOk = unitBs != null && Number.isFinite(unitBs) && unitBs > 0
+  const bsSubtotal = bsOk && qty > 0 ? round2(unitBs * qty) : null
+  const bsUsd =
+    bsSubtotal != null && liveRate != null && liveRate > 0
+      ? round2(bsSubtotal / liveRate)
+      : null
   const isOverride =
     line.priceLocked &&
     suggested != null &&
@@ -57,7 +70,13 @@ export function SaleLineItem({
     Math.abs(unit - suggested) > 0.001
 
   return (
-    <div className="grid gap-2 rounded-lg border border-gray-200 bg-white p-3 sm:grid-cols-[1fr_1fr_72px_96px_auto_auto] sm:items-end">
+    <div
+      className={`grid gap-2 rounded-lg border border-gray-200 bg-white p-3 sm:items-end ${
+        priceRef === 'REF_BS'
+          ? 'sm:grid-cols-[1fr_1fr_72px_96px_110px_auto_auto]'
+          : 'sm:grid-cols-[1fr_1fr_72px_96px_auto_auto]'
+      }`}
+    >
       <div>
         <label className="mb-1 block text-xs text-gray-500">Producto</label>
         {/* Reemplazado por Combobox (búsqueda por nombre/SKU).
@@ -69,6 +88,7 @@ export function SaleLineItem({
               productId: e.target.value,
               variantId: '',
               unitPriceUsd: '',
+              unitPriceBs: '',
               priceLocked: false,
             })
           }
@@ -92,6 +112,7 @@ export function SaleLineItem({
               productId,
               variantId: '',
               unitPriceUsd: '',
+              unitPriceBs: '',
               priceLocked: false,
             })
           }
@@ -155,7 +176,7 @@ export function SaleLineItem({
           }
           placeholder={suggested != null ? String(suggested) : '0.00'}
           onChange={(e) =>
-            onChange({ unitPriceUsd: e.target.value, priceLocked: true })
+            onChange({ unitPriceUsd: e.target.value, unitPriceBs: '', priceLocked: true })
           }
         />
         {suggested != null && line.priceLocked && (
@@ -165,6 +186,7 @@ export function SaleLineItem({
             onClick={() =>
               onChange({
                 unitPriceUsd: String(suggested),
+                unitPriceBs: '',
                 priceLocked: false,
               })
             }
@@ -173,8 +195,33 @@ export function SaleLineItem({
           </button>
         )}
       </div>
+      {priceRef === 'REF_BS' && (
+        <div>
+          <label className="mb-1 block text-xs text-gray-500">Precio Bs</label>
+          <Input
+            type="number"
+            min={0.01}
+            step={0.01}
+            inputMode="decimal"
+            value={line.unitPriceBs}
+            placeholder="opcional"
+            onChange={(e) => onChange({ unitPriceBs: e.target.value })}
+          />
+        </div>
+      )}
       <div className="min-w-[72px] pb-1 text-right text-sm font-medium text-gray-900">
-        {subtotal != null ? formatUsd(subtotal) : '—'}
+        {bsSubtotal != null ? (
+          <>
+            <div>{formatBs(bsSubtotal)}</div>
+            <div className="text-xs font-normal text-gray-500">
+              {bsUsd != null ? formatUsd(bsUsd) : 'sin tasa'}
+            </div>
+          </>
+        ) : subtotal != null ? (
+          formatUsd(subtotal)
+        ) : (
+          '—'
+        )}
       </div>
       <Button
         type="button"
