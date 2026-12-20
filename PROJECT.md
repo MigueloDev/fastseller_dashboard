@@ -85,7 +85,7 @@ Dark mode: tokens existen; **no hay** toggle. Light only.
 | `/inbox` | `app/(protected)/inbox/page.tsx` | Lista / empty state |
 | `/inbox/[jid]` | `app/(protected)/inbox/[jid]/page.tsx` | `ChatWindow` |
 | `/productos` | `app/(protected)/productos/page.tsx` | CRUD catálogo + inventario; columna costo `purchasePriceUsd` |
-| `/ventas` | `app/(protected)/ventas/page.tsx` | Lista + CxC; `?status=PENDIENTE\|PAGADA\|ANULADA`; filtro de entrega; ganancia bruta |
+| `/ventas` | `app/(protected)/ventas/page.tsx` | Lista + CxC; `?status=PENDIENTE\|PAGADA\|ANULADA`; filtro de entrega; ganancia bruta; popover de productos por fila |
 | `/ventas/nueva` | `app/(protected)/ventas/nueva/page.tsx` | Crear venta |
 | `/ventas/[id]` | `app/(protected)/ventas/[id]/page.tsx` | Detalle + pagos + editar/anular; si `debtInBs`, saldo en Bs fijos y dólar aproximado |
 | `/ventas/[id]/editar` | `app/(protected)/ventas/[id]/editar/page.tsx` | Editar venta (`SaleForm`) |
@@ -195,7 +195,7 @@ Una venta sin entregar **reserva** stock en vez de descontarlo: `quantity` es el
 
 | Path | Rol |
 |------|-----|
-| `app/(protected)/ventas/page.tsx` | Lista + CxC; `?status=`; botón editar cliente por fila; ganancia bruta |
+| `app/(protected)/ventas/page.tsx` | Lista + CxC; `?status=`; botón editar cliente por fila; ganancia bruta; popover de productos (cantidad, nombre, variante) por fila |
 | `app/(protected)/ventas/nueva/page.tsx` | Wrapper `SaleForm` (crear) |
 | `app/(protected)/ventas/[id]/page.tsx` | Detalle + pagos + editar/anular; si `debtInBs`, el saldo pendiente muestra los Bs fijos y el dólar aproximado |
 | `app/(protected)/ventas/[id]/editar/page.tsx` | Wrapper `SaleForm` (editar) |
