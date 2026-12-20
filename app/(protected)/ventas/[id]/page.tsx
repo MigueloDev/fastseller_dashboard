@@ -26,6 +26,7 @@ import {
   formatBs,
   formatUsd,
   rateAgeLabel,
+  round2,
 } from '@/lib/ventas/money'
 import { formatDateTime } from '@/lib/format'
 
@@ -227,6 +228,19 @@ export default function VentaDetailPage() {
           <p className="mt-1 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 tabular-nums text-3xl font-semibold tracking-tight text-gray-900 sm:text-4xl">
             {sale.status === 'PAGADA' ? (
               <span>{formatUsd(0)}</span>
+            ) : sale.debtInBs && sale.balanceBs != null ? (
+              <>
+                <span>{formatBs(sale.balanceBs)}</span>
+                <span className="font-normal text-gray-400">·</span>
+                <span className="font-normal text-gray-500">
+                  ≈{' '}
+                  {formatUsd(
+                    sale.bsRate && sale.bsRate.rate > 0
+                      ? round2(sale.balanceBs / sale.bsRate.rate)
+                      : sale.balanceUsd,
+                  )}
+                </span>
+              </>
             ) : (
               <>
                 <span>{formatUsd(sale.balanceUsd)}</span>
@@ -241,9 +255,13 @@ export default function VentaDetailPage() {
           </p>
           {sale.status === 'PENDIENTE' && (
             <p className="mt-1 text-xs text-gray-500">
-              {sale.bsRate
-                ? `equiv. Bs a tasa actual ${sale.bsRate.rate.toFixed(2)} · ${rateAgeLabel(sale.bsRate.fetchedAt)} (solo referencia; cada pago usa su propia tasa)`
-                : 'Sin tasa BCV para equivalente en Bs'}
+              {sale.debtInBs
+                ? sale.bsRate
+                  ? `Bolívares fijos de la venta. El dólar es aproximado a tasa ${sale.bsRate.rate.toFixed(2)} · ${rateAgeLabel(sale.bsRate.fetchedAt)}`
+                  : 'Bolívares fijos de la venta'
+                : sale.bsRate
+                  ? `equiv. Bs a tasa actual ${sale.bsRate.rate.toFixed(2)} · ${rateAgeLabel(sale.bsRate.fetchedAt)} (solo referencia; cada pago usa su propia tasa)`
+                  : 'Sin tasa BCV para equivalente en Bs'}
             </p>
           )}
           <p className="mt-2 text-xs text-gray-400">

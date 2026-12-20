@@ -87,7 +87,7 @@ Dark mode: tokens existen; **no hay** toggle. Light only.
 | `/productos` | `app/(protected)/productos/page.tsx` | CRUD catálogo + inventario; columna costo `purchasePriceUsd` |
 | `/ventas` | `app/(protected)/ventas/page.tsx` | Lista + CxC; `?status=PENDIENTE\|PAGADA\|ANULADA`; filtro de entrega; ganancia bruta |
 | `/ventas/nueva` | `app/(protected)/ventas/nueva/page.tsx` | Crear venta |
-| `/ventas/[id]` | `app/(protected)/ventas/[id]/page.tsx` | Detalle + pagos + editar/anular |
+| `/ventas/[id]` | `app/(protected)/ventas/[id]/page.tsx` | Detalle + pagos + editar/anular; si `debtInBs`, saldo en Bs fijos y dólar aproximado |
 | `/ventas/[id]/editar` | `app/(protected)/ventas/[id]/editar/page.tsx` | Editar venta (`SaleForm`) |
 | `/entregas` | `app/(protected)/entregas/page.tsx` | Lista notas de entrega; filtro status |
 | `/entregas/nueva` | `app/(protected)/entregas/nueva/page.tsx` | Crear nota (`showValue` + líneas); descuenta stock |
@@ -197,14 +197,14 @@ Una venta sin entregar **reserva** stock en vez de descontarlo: `quantity` es el
 |------|-----|
 | `app/(protected)/ventas/page.tsx` | Lista + CxC; `?status=`; botón editar cliente por fila; ganancia bruta |
 | `app/(protected)/ventas/nueva/page.tsx` | Wrapper `SaleForm` (crear) |
-| `app/(protected)/ventas/[id]/page.tsx` | Detalle + pagos + editar/anular |
+| `app/(protected)/ventas/[id]/page.tsx` | Detalle + pagos + editar/anular; si `debtInBs`, el saldo pendiente muestra los Bs fijos y el dólar aproximado |
 | `app/(protected)/ventas/[id]/editar/page.tsx` | Wrapper `SaleForm` (editar) |
-| `components/ventas/SaleForm.tsx` | Crear / editar venta (`initialSale?`); precio unitario por línea + tiers |
+| `components/ventas/SaleForm.tsx` | Crear / editar venta (`initialSale?`); precio unitario por línea + tiers; en `REF_BS` campo opcional **Precio Bs** por línea (`unitPriceBs`, preview con BCV live; al editar se recarga desde el ítem) |
 | `components/ventas/CustomerPicker.tsx` | Búsqueda cédula/nombre + feedback loading/vacío |
 | `components/ventas/CreateCustomerDialog.tsx` | Thin wrapper → `CustomerFormDialog` (create) |
 | `components/ventas/PriceModeSelector.tsx` | REF_USD / REF_BS |
-| `components/ventas/SaleLineItem.tsx` | Línea producto/variante/qty/precio editable |
-| `components/ventas/PaymentDialog.tsx` | Registrar abono (+ cuenta de caja filtrada por moneda; comprobante opcional → WebP; preview grande, Ctrl+V) |
+| `components/ventas/SaleLineItem.tsx` | Línea producto/variante/qty/precio editable; `Precio Bs` opcional si `REF_BS` |
+| `components/ventas/PaymentDialog.tsx` | Registrar abono (+ cuenta de caja filtrada por moneda; comprobante opcional → WebP; preview grande, Ctrl+V). Si `debtInBs`, «Pagar restante» usa los Bs fijos |
 | `components/ventas/PaymentTimeline.tsx` | Historial pagos (Ver / Cambiar / Eliminar / Adjuntar; preview+confirmar antes de subir) |
 | `components/ui/receipt-picker.tsx` | Input JPEG/PNG/WebP, preview grande (`object-contain`), clic a viewer, Ctrl+V |
 | `components/ui/receipt-viewer-dialog.tsx` | Modal de imagen (URL firmada o object URL local) |

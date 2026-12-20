@@ -317,6 +317,8 @@ export interface SaleItem {
   variantId: string | null
   quantity: number
   unitPriceUsd: number
+  /** Precio promo en Bs; null si la línea no se vendió con ese override. */
+  unitPriceBs?: number | null
   /** Snapshot de costo; null en ventas legacy. */
   unitCostUsd?: number | null
   subtotalUsd: number
@@ -482,6 +484,8 @@ export interface Sale {
   balanceUsd: number
   balanceBs: number | null
   bsRate: BsRateQuote | null
+  /** true si todas las líneas tienen precio promo en Bs: el restante en bolívares es fijo. */
+  debtInBs?: boolean
   paymentMismatch: boolean
   /** null = venta normal (contado/crédito según pagos) */
   layaway: SaleLayaway | null
@@ -512,6 +516,8 @@ export interface CreateSalePayload {
     quantity: number
     /** Override manual; si falta, el backend elige el nivel por qty agregada. */
     unitPriceUsd?: number
+    /** Precio promo en Bs (solo REF_BS). No se manda junto con unitPriceUsd. */
+    unitPriceBs?: number
   }>
   note?: string | null
   delivery?: SaleDeliveryInput
