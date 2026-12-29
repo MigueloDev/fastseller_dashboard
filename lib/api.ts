@@ -454,6 +454,8 @@ export const api = {
       paymentState?: string
       method?: string
       accountId?: string
+      productId?: string
+      variantId?: string
     } = {}
   ) => {
     const qs = new URLSearchParams()
@@ -465,6 +467,8 @@ export const api = {
     if (params.paymentState) qs.set('paymentState', params.paymentState)
     if (params.method) qs.set('method', params.method)
     if (params.accountId) qs.set('accountId', params.accountId)
+    if (params.productId) qs.set('productId', params.productId)
+    if (params.variantId) qs.set('variantId', params.variantId)
     const query = qs.toString()
     return request<SalesReport>(
       `/reports/sales${query ? `?${query}` : ''}`,

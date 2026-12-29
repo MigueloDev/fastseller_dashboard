@@ -3,14 +3,13 @@
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ChevronLeft, ChevronRight, Package, Plus, ShoppingCart, UserPen } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, ShoppingCart, UserPen } from 'lucide-react'
 import type {
   Customer,
   DeliveryType,
   PaymentState,
   ReceivablesResponse,
   Sale,
-  SaleItem,
   Tag,
 } from '@/types'
 import { useApi } from '@/hooks/useApi'
@@ -23,7 +22,6 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { StatusBadge, STATUS_MAP } from '@/components/ui/status-badge'
 import { SelectCombobox, type ComboboxItem } from '@/components/ui/select-combobox'
 import { DatePicker } from '@/components/ui/date-picker'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   Table,
   TableBody,
@@ -34,7 +32,8 @@ import {
 } from '@/components/ui/table'
 import { ReceivablesCard } from '@/components/ventas/ReceivablesCard'
 import { LayawayDueCard } from '@/components/ventas/LayawayDueCard'
-import { TagChip } from '@/components/ventas/TagChip'
+import { SaleItemsPopover } from '@/components/ventas/SaleItemsPopover'
+import { SaleTagsPreview } from '@/components/ventas/SaleTagsPreview'
 import { TagCatalogDialog } from '@/components/ventas/TagCatalogDialog'
 import { DeliveryBadge } from '@/components/ventas/DeliveryBadge'
 import { CustomerFormDialog } from '@/components/clientes/CustomerFormDialog'
@@ -76,39 +75,6 @@ function statusBadge(sale: Sale) {
     return <StatusBadge status="ABONADA" />
   }
   return <StatusBadge status={sale.status} />
-}
-
-function SaleItemsPopover({ items }: { items: SaleItem[] }) {
-  if (items.length === 0) return null
-  const units = items.reduce((n, i) => n + i.quantity, 0)
-  return (
-    <Popover>
-      <PopoverTrigger
-        openOnHover
-        delay={150}
-        closeDelay={100}
-        onClick={(e) => e.stopPropagation()}
-        aria-label="Ver productos"
-        className="mt-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-gray-500 hover:bg-gray-100"
-      >
-        <Package className="size-3.5" /> {units} uds
-      </PopoverTrigger>
-      <PopoverContent
-        className="max-h-64 max-w-xs overflow-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <ul className="space-y-1 text-xs">
-          {items.map((i) => (
-            <li key={i.id}>
-              <span className="tabular-nums font-medium">{i.quantity} ×</span>{' '}
-              {i.product?.name ?? 'Producto'}
-              {i.variant && <span className="text-gray-500"> — {i.variant.name}</span>}
-            </li>
-          ))}
-        </ul>
-      </PopoverContent>
-    </Popover>
-  )
 }
 
 function VentasPageInner() {
@@ -378,6 +344,7 @@ function VentasPageInner() {
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead>Cliente</TableHead>
+                    <TableHead>Etiquetas</TableHead>
                     <TableHead>Fecha</TableHead>
                     <TableHead>Quién</TableHead>
                     <TableHead>Moneda</TableHead>
@@ -395,15 +362,21 @@ function VentasPageInner() {
                       onClick={() => router.push(`/ventas/${sale.id}`)}
                     >
                       <TableCell className="font-medium text-gray-900">
-                        <div>{sale.customer?.name ?? 'Cliente'}</div>
-                        <SaleItemsPopover items={sale.items ?? []} />
-                        {(sale.tags?.length ?? 0) > 0 && (
-                          <div className="mt-1 flex flex-wrap gap-1">
-                            {sale.tags?.map((tag) => (
-                              <TagChip key={tag.id} tag={tag} />
-                            ))}
-                          </div>
-                        )}
+                        <div className="flex items-center gap-2">
+                          <span>{sale.customer?.name ?? 'Cliente'}</span>
+                          <SaleItemsPopover
+                            items={(sale.items ?? []).map((i) => ({
+                              id: i.id,
+                              quantity: i.quantity,
+                              productName: i.product?.name ?? 'Producto',
+                              variantName: i.variant?.name ?? null,
+                              subtotalUsd: i.subtotalUsd,
+                            }))}
+                          />
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <SaleTagsPreview tags={sale.tags ?? []} />
                       </TableCell>
                       <TableCell className="text-gray-600">
                         {formatDateTime(sale.createdAt)}

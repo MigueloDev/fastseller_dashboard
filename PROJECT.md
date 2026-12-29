@@ -85,7 +85,7 @@ Dark mode: tokens existen; **no hay** toggle. Light only.
 | `/inbox` | `app/(protected)/inbox/page.tsx` | Lista / empty state |
 | `/inbox/[jid]` | `app/(protected)/inbox/[jid]/page.tsx` | `ChatWindow` |
 | `/productos` | `app/(protected)/productos/page.tsx` | CRUD catálogo + inventario; columna costo `purchasePriceUsd` |
-| `/ventas` | `app/(protected)/ventas/page.tsx` | Lista + CxC; `?status=PENDIENTE\|PAGADA\|ANULADA`; filtro de entrega; ganancia bruta; popover de productos por fila |
+| `/ventas` | `app/(protected)/ventas/page.tsx` | Lista + CxC; `?status=PENDIENTE\|PAGADA\|ANULADA`; filtro de entrega; ganancia bruta; popover de productos por fila; etiquetas en columna (máx. 1 + popover) |
 | `/ventas/nueva` | `app/(protected)/ventas/nueva/page.tsx` | Crear venta |
 | `/ventas/[id]` | `app/(protected)/ventas/[id]/page.tsx` | Detalle + pagos + editar/anular; si `debtInBs`, saldo en Bs fijos y dólar aproximado |
 | `/ventas/[id]/editar` | `app/(protected)/ventas/[id]/editar/page.tsx` | Editar venta (`SaleForm`) |
@@ -96,7 +96,7 @@ Dark mode: tokens existen; **no hay** toggle. Light only.
 | `/clientes` | `app/(protected)/clientes/page.tsx` | Listado + búsqueda + crear/editar (el vendedor no edita) |
 | `/usuarios` | `app/(protected)/usuarios/page.tsx` | Admin: lista staff y cambia rol |
 | `/reportes` | `app/(protected)/reportes/page.tsx` | Redirect → `/reportes/ventas`; `layout.tsx` con tabs |
-| `/reportes/ventas` | `app/(protected)/reportes/ventas/page.tsx` | Reporte de ventas por rango + filtros estado/entrega/cobro + buckets Pagadas/Abonadas/A crédito + CSV |
+| `/reportes/ventas` | `app/(protected)/reportes/ventas/page.tsx` | Reporte de ventas por rango + filtros estado/entrega/cobro/producto + resumen ganancia y divisas + desplegable por venta + por producto (restantes, variantes) + CSV |
 | `/reportes/divisas` | `app/(protected)/reportes/divisas/page.tsx` | Conciliación Bs cobrados vs convertidos a USDT + compras del período; CSV detallado y resumen desde el backend |
 | `/reportes/kardex` | `app/(protected)/reportes/kardex/page.tsx` | Kardex por producto/variante con saldo corrido + CSV |
 | `/reportes/movimientos` | `app/(protected)/reportes/movimientos/page.tsx` | Ledger plano por producto (todas las variantes) + CSV; `?productId=` |
@@ -238,14 +238,14 @@ Nav: **Entregas** en desktop; tab móvil. Shell con `print:hidden` para que la r
 |------|-----|
 | `app/(protected)/reportes/layout.tsx` | Header + tabs Ventas / Divisas / Kardex / Movimientos |
 | `app/(protected)/reportes/page.tsx` | Redirect a `/reportes/ventas` |
-| `app/(protected)/reportes/ventas/page.tsx` | Cards cobro (vendidas/pagadas/abonadas/crédito) + filtro cobro + tabla + lista a crédito + por producto + CSV |
+| `app/(protected)/reportes/ventas/page.tsx` | Cards vendidas/ganancia/cobrado/saldo + USD/Bs/USDT + filtro producto + tabla con popover de ítems y desplegable de divisas + lista a crédito + por producto (restantes, switch variantes) + CSV |
 | `app/(protected)/reportes/divisas/page.tsx` | Cards Bs cobrados/convertidos/pendientes + USDT; tabla por venta + compras del período; CSV detallado/resumen via `GET /reports/fx/csv` |
 | `app/(protected)/reportes/kardex/page.tsx` | Selector producto/variante + tabla con saldo corrido + CSV |
 | `app/(protected)/reportes/movimientos/page.tsx` | Selector producto + ledger plano (todas las variantes) + CSV |
 | `components/reportes/ReportRange.tsx` | `PeriodTabs` + rango manual con `<input type="date">`; exporta `rangeQuery` / `rangeLabel` |
 | `lib/reports/csv.ts` | `toCsv` / `downloadCsv` (BOM para Excel) / `csvDateTime` — sin librerías |
 
-Estado de cobro (derivado, no enum DB): **Pagada** / **Abonada** (PENDIENTE con pagos) / **A crédito** (PENDIENTE sin pagos). El CSV concatena bloques `Cobro` (`byPaymentState`) y `Productos vendidos` (`byProduct`).
+Estado de cobro (derivado, no enum DB): **Pagada** / **Abonada** (PENDIENTE con pagos) / **A crédito** (PENDIENTE sin pagos). El CSV concatena bloques `Cobro` (`byPaymentState`) y `Productos vendidos` (`byProduct`, con restantes y ganancia). Helper `lib/reports/byProduct.ts` agrupa variantes cuando el switch está apagado.
 
 Divisas: `GET /reports/fx` — ventas con pagos BS (`createdAt` en rango, historial completo de pagos/allocations) + compras (`purchasedAt` en rango). Identidad `bsCobrados = bsConvertidos + bsPendientes`. CSV: `GET /reports/fx/csv` (`mode=detail` filas + TOTAL + Resumen, o `mode=summary` solo-totales). Sin IDs de venta/compra.
 

@@ -624,6 +624,11 @@ export interface MetricsTopProduct {
   profitUsd?: number | null
 }
 
+export interface SalesReportProduct extends MetricsTopProduct {
+  remainingQty: number
+  profitUsd: number | null
+}
+
 export interface MetricsProfit {
   totalUsd: number | null
   marginPct: number | null
@@ -667,12 +672,30 @@ export interface SalesReportItem {
     variantName: string | null
     quantity: number
     unitPriceUsd: number
+    unitCostUsd?: number | null
     subtotalUsd: number
+  }>
+  payments: Array<{
+    id: string
+    paidAt: string
+    method: PaymentMethod
+    currency: PaymentCurrency
+    amount: number
+    amountUsd: number
   }>
   totalUsd: number
   collectedUsd: number
   /** Solo pagos que cumplen filtro método/cuenta; null sin ese filtro. */
   collectedFilteredUsd: number | null
+  usdCollected: number
+  bsCollected: number
+  usdtReceived: number
+  bsConverted: number
+  bsPending: number
+  fxProfitUsd: number | null
+  costUsd: number | null
+  profitUsd: number | null
+  marginPct: number | null
   balanceUsd: number
   paymentsCount: number
   paymentState: PaymentState | null
@@ -689,6 +712,8 @@ export interface SalesReport {
     paymentState: PaymentState | null
     method: string | null
     accountId: string | null
+    productId: string | null
+    variantId: string | null
   }
   totals: {
     count: number
@@ -698,6 +723,13 @@ export interface SalesReport {
     collectedUsd: number
     collectedCount: number
     collectedFilteredUsd: number | null
+    collectedUsdCash: number
+    collectedBsCash: number
+    usdCollected: number
+    bsCollected: number
+    usdtReceived: number
+    profitUsd: number | null
+    profitUnknownCount: number
     balanceUsd: number
     totalBs: number | null
     collectedBs: number | null
@@ -711,7 +743,7 @@ export interface SalesReport {
     ABONADA: PaymentStateBucket
     CREDITO: PaymentStateBucket
   }
-  byProduct: MetricsTopProduct[]
+  byProduct: SalesReportProduct[]
   sales: SalesReportItem[]
 }
 
