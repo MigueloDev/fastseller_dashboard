@@ -237,6 +237,8 @@ export function useApi() {
       paymentState?: string
       method?: string
       accountId?: string
+      productId?: string
+      variantId?: string
     }) => withToken(token => api.getSalesReport(token, params)),
 
     getPaymentsReport: (params?: { from?: string; to?: string; method?: string }) =>
